@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { OrbitControls, RoundedBox, Text } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import * as THREE from 'three'
 import { useGameStore } from '../store/gameStore'
@@ -346,38 +346,38 @@ export function ChessBoard3D() {
       {/* Follow-cam controller (inside Canvas so useThree works) */}
       <FollowCamController orbitRef={orbitRef} boardGroupRef={boardGroupRef} />
 
-      {/* Lighting rig */}
-      <ambientLight intensity={0.5} />
-      <hemisphereLight args={['#e8eaed', '#c5cdd8', 0.45]} />
-      <directionalLight
-        position={[5, 12, 4]}
-        intensity={1.6}
+      {/* Single wide, spread-out light source + soft ambient bounce so board/pieces stay bright */}
+      <ambientLight intensity={0.9} />
+      <spotLight
+        position={[0, 18, 0]}
+        intensity={4.5}
+        angle={Math.PI / 2.1}
+        penumbra={1}
+        decay={0.15}
+        distance={80}
+        color="#ffffff"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
-        shadow-camera-left={-7.5}
-        shadow-camera-right={7.5}
-        shadow-camera-top={7.5}
-        shadow-camera-bottom={-7.5}
-        shadow-camera-near={0.5}
-        shadow-camera-far={25}
+        shadow-radius={8}
       />
-      {/* Fill lights for crystal/metal reflections - wider and more intense */}
-      <pointLight position={[-5, 8, -5]} intensity={1.4} decay={0.8} distance={40} color="#dde8ff" />
-      <pointLight position={[5, 6, 5]} intensity={1.0} decay={0.8} distance={40} color="#fff5e0" />
-      <pointLight position={[0, 4.5, -6]} intensity={1.1} decay={0.8} distance={30} color="#e0f2fe" />
-      <spotLight position={[0, 11, 0]} intensity={1.8} angle={1.4} penumbra={0.7} decay={0.7} />
 
       {/* Rotating board group */}
       <group ref={boardGroupRef}>
-        {/* Board base */}
-        <mesh position={[0, -0.07, 0]} receiveShadow castShadow>
-          <boxGeometry args={[8.4, 0.09, 8.4]} />
+        {/* Board base (quarter pawn height = 0.225, rounded corners) */}
+        <RoundedBox
+          args={[8.8, 0.225, 8.8]}
+          radius={0.04}
+          smoothness={4}
+          position={[0, -0.1375, 0]}
+          receiveShadow
+          castShadow
+        >
           <meshStandardMaterial color="#f0f4f8" roughness={0.08} metalness={0.15} envMapIntensity={1.0} />
-        </mesh>
+        </RoundedBox>
 
         {/* Shadow plane */}
-        <mesh position={[0, -0.116, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <mesh position={[0, -0.251, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[12, 12]} />
           <shadowMaterial opacity={0.28} />
         </mesh>
@@ -393,6 +393,62 @@ export function ChessBoard3D() {
             onClick={handleSquareClick}
           />
         ))}
+
+        {/* Board Coordinates (a-h files, 1-8 ranks) */}
+        {['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((file, i) => {
+          const x = i - 3.5
+          return (
+            <React.Fragment key={`file_${file}`}>
+              <Text
+                position={[x, -0.02, 4.18]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.22}
+                color="#475569"
+                anchorX="center"
+                anchorY="middle"
+              >
+                {file}
+              </Text>
+              <Text
+                position={[x, -0.02, -4.18]}
+                rotation={[-Math.PI / 2, 0, Math.PI]}
+                fontSize={0.22}
+                color="#475569"
+                anchorX="center"
+                anchorY="middle"
+              >
+                {file}
+              </Text>
+            </React.Fragment>
+          )
+        })}
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((rank, i) => {
+          const z = 3.5 - i
+          return (
+            <React.Fragment key={`rank_${rank}`}>
+              <Text
+                position={[-4.18, -0.02, z]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.22}
+                color="#475569"
+                anchorX="center"
+                anchorY="middle"
+              >
+                {String(rank)}
+              </Text>
+              <Text
+                position={[4.18, -0.02, z]}
+                rotation={[-Math.PI / 2, 0, Math.PI]}
+                fontSize={0.22}
+                color="#475569"
+                anchorX="center"
+                anchorY="middle"
+              >
+                {String(rank)}
+              </Text>
+            </React.Fragment>
+          )
+        })}
 
         {/* Pieces */}
         {pieces.map((piece) => (

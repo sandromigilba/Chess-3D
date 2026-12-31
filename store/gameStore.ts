@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { Chess } from 'chess.js'
 import { useSettingsStore } from './settingsStore'
+import { useUiStore } from './uiStore'
+import { getSocket } from '../utils/socket'
 
 export type GameMode = 'pvp' | 'ai' | 'multiplayer';
 export type PlayerColor = 'white' | 'black';
@@ -67,6 +69,7 @@ export interface GameState {
   exportFen: () => string;
   exportPgn: () => string;
   claimDraw: () => void;
+  resignGame: () => void;
   saveGame: () => void;
   loadGame: () => boolean;
   triggerAiMove: () => Promise<void>;
@@ -81,6 +84,8 @@ export interface GameState {
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+let isMultiplayerMoveInFlight = false;
 
 const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const SAVE_KEY = 'chess_3d_match_save';
@@ -832,6 +837,10 @@ export const useGameStore = create<GameState>((set, get) => {
       const state = get();
       if (!state.inviteCode) return;
 
+      // Skip background poll sync while our own move is being committed to the server
+      // so stale poll responses never snap the piece back to its previous square.
+      if (isMultiplayerMoveInFlight) return;
+
       const isBothPlayersConnected = remote.player_white_id && remote.player_black_id;
 
       // Only sync if there is actually a change to prevent infinite loops
@@ -909,6 +918,7 @@ export const useGameStore = create<GameState>((set, get) => {
       const state = get();
       if (!state.inviteCode) return false;
 
+      isMultiplayerMoveInFlight = true;
       try {
         const res = await fetch(`/api/game/${state.inviteCode}/move`, {
           method: 'POST',
@@ -922,28 +932,67 @@ export const useGameStore = create<GameState>((set, get) => {
         });
 
         if (!res.ok) {
-          console.error('Server rejected move');
+          let errMsg = 'Server rejected move';
+          try {
+            const errData = await res.json();
+            if (errData?.error) errMsg = `Server rejected move: ${errData.error}`;
+          } catch {}
+          console.warn(errMsg);
           // Re-fetch state on failure to revert optimistic local state
           const statusRes = await fetch(`/api/game/${state.inviteCode}/status?playerId=${state.playerId}`);
           if (statusRes.ok) {
             const data = await statusRes.json();
+            isMultiplayerMoveInFlight = false;
             state.syncMultiplayerState(data.game);
           }
           return false;
         }
 
         const data = await res.json();
+        isMultiplayerMoveInFlight = false;
         state.syncMultiplayerState(data.game);
+        try {
+          getSocket().emit('game-updated', { inviteCode: state.inviteCode, game: data.game });
+        } catch {}
         return true;
       } catch (err) {
         console.error('Make multiplayer move error:', err);
         return false;
+      } finally {
+        isMultiplayerMoveInFlight = false;
       }
+    },
+
+    resignGame: () => {
+      const state = get();
+      if (state.isGameOver) return;
+      if (state.gameMode === 'multiplayer') {
+        state.resignMultiplayerGame();
+        return;
+      }
+      const winner =
+        state.gameMode === 'pvp'
+          ? (state.turn === 'w' ? 'black' : 'white')
+          : (state.playerColor === 'white' ? 'black' : 'white');
+      set({
+        isGameOver: true,
+        gameOverReason: 'resigned',
+        winner,
+        isTimerRunning: false,
+        isAiThinking: false,
+      });
+      playSoundFunc('defeat');
+      useUiStore.getState().setGameOverModalOpen(true);
+      get().saveGame();
     },
 
     resignMultiplayerGame: async () => {
       const state = get();
       if (!state.inviteCode) return;
+
+      // Skip background poll sync while our own move is being committed to the server
+      // so stale poll responses never snap the piece back to its previous square.
+      if (isMultiplayerMoveInFlight) return;
 
       try {
         const res = await fetch(`/api/game/${state.inviteCode}/resign`, {

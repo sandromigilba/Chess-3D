@@ -14,6 +14,7 @@ import { initAiManager } from '../ai/aiManager'
 import { playSound } from '../services/soundSynth'
 import { useUiStore } from '../store/uiStore'
 import { useSettingsStore } from '../store/settingsStore'
+import { getSocket } from '../utils/socket'
 
 export default function ChessGame() {
   const loadGame = useGameStore((state) => state.loadGame)
@@ -38,11 +39,21 @@ export default function ChessGame() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []) // Run once on mount only
 
-  // Multiplayer status polling loop
+  // Multiplayer real-time sync via WebSocket (Socket.IO) + light fallback poll
   useEffect(() => {
     if (gameMode !== 'multiplayer' || !inviteCode || isGameOver) return
 
     let active = true
+    const socket = getSocket()
+    socket.emit('join-room', inviteCode)
+
+    const handleGameUpdated = (game: any) => {
+      if (active && game) {
+        syncMultiplayerState(game)
+      }
+    }
+
+    socket.on('game-updated', handleGameUpdated)
 
     const pollStatus = async () => {
       try {
@@ -57,13 +68,15 @@ export default function ChessGame() {
       }
     }
 
-    // Run poll immediately on enter, then repeat every 1.5s
+    // Initial sync on enter, then light fallback poll every 5s
     pollStatus()
-    const intervalId = setInterval(pollStatus, 1500)
+    const intervalId = setInterval(pollStatus, 5000)
 
     return () => {
       active = false
       clearInterval(intervalId)
+      socket.off('game-updated', handleGameUpdated)
+      socket.emit('leave-room', inviteCode)
     }
   }, [gameMode, inviteCode, isGameOver, playerId, syncMultiplayerState])
 

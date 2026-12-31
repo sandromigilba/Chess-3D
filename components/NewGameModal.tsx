@@ -4,7 +4,7 @@ import type { GameMode } from '../store/gameStore'
 import { useUiStore } from '../store/uiStore'
 import { useSettingsStore } from '../store/settingsStore'
 import type { AIDifficulty } from '../store/settingsStore'
-import { Play, User, Cpu, Clock, Globe, Plus, Search } from 'lucide-react'
+import { Play, User, Cpu, Clock, Globe, Plus, Search, X } from 'lucide-react'
 
 export function NewGameModal() {
   const isOpen = useUiStore((state) => state.isNewGameModalOpen)
@@ -67,80 +67,91 @@ export function NewGameModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/15 backdrop-blur-md">
-      <div className="w-full max-w-lg overflow-hidden glass-modal rounded-chess transition-premium animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-sm overflow-hidden glass-modal rounded-chess transition-premium animate-in fade-in zoom-in-95 duration-200">
         
+        {/* Close Button */}
+        <button
+          type="button"
+          onClick={() => setNewGameModalOpen(false)}
+          title="Close"
+          aria-label="Close"
+          className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-neutral-200/60 text-neutral-500 hover:text-neutral-800 transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
         {/* Title */}
-        <div className="px-8 pt-8 pb-4 text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-neutral-900">
+        <div className="px-6 pt-5 pb-2 text-center">
+          <h2 className="text-lg font-bold tracking-tight text-neutral-900">
             Royal Chess 3D
           </h2>
-          <p className="mt-1 text-sm text-neutral-500">
+          <p className="mt-0.5 text-[11px] text-neutral-500">
             Configure your match settings below
           </p>
         </div>
 
-        <div className="p-8 space-y-6">
+        <div className="px-6 py-3 space-y-3.5">
           
           {/* Game Mode Choice */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
               Game Mode
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => setMode('ai')}
-                className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-chess border text-sm transition-all duration-200 ${
+                className={`flex items-center justify-center gap-1 py-2 px-2 rounded-chess border text-xs transition-all duration-200 ${
                   mode === 'ai'
                     ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm'
                     : 'bg-white/50 text-neutral-700 border-neutral-200/80 hover:bg-white hover:border-neutral-300'
                 }`}
               >
-                <Cpu className="w-3.5 h-3.5" />
-                <span className="font-medium">vs Computer</span>
+                <Cpu className="w-3 h-3" />
+                <span className="font-medium">vs AI</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMode('pvp')}
-                className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-chess border text-sm transition-all duration-200 ${
+                className={`flex items-center justify-center gap-1 py-2 px-2 rounded-chess border text-xs transition-all duration-200 ${
                   mode === 'pvp'
                     ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm'
                     : 'bg-white/50 text-neutral-700 border-neutral-200/80 hover:bg-white hover:border-neutral-300'
                 }`}
               >
-                <User className="w-3.5 h-3.5" />
+                <User className="w-3 h-3" />
                 <span className="font-medium">Local PvP</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMode('multiplayer')}
-                className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-chess border text-sm transition-all duration-200 ${
+                className={`flex items-center justify-center gap-1 py-2 px-2 rounded-chess border text-xs transition-all duration-200 ${
                   mode === 'multiplayer'
                     ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm'
                     : 'bg-white/50 text-neutral-700 border-neutral-200/80 hover:bg-white hover:border-neutral-300'
                 }`}
               >
-                <Globe className="w-3.5 h-3.5" />
-                <span className="font-medium">Multiplayer</span>
+                <Globe className="w-3 h-3" />
+                <span className="font-medium">Online</span>
               </button>
             </div>
           </div>
 
           {/* AI Settings - Only show if vs AI is selected */}
           {mode === 'ai' && (
-            <div className="space-y-4 animate-in slide-in-from-top-3 fade-in duration-200">
+            <div className="space-y-3 animate-in slide-in-from-top-3 fade-in duration-200">
               {/* Difficulty */}
-              <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
                   AI Difficulty
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-1.5">
                   {difficultyOptions.map((opt) => (
                     <button
                       key={opt.value}
                       type="button"
                       onClick={() => setDifficulty(opt.value)}
-                      className={`py-2 px-3 text-sm rounded-chess border transition-all duration-150 ${
+                      className={`py-1.5 px-2 text-xs rounded-chess border transition-all duration-150 ${
                         difficulty === opt.value
                           ? 'bg-neutral-800 text-white border-neutral-800'
                           : 'bg-white/50 text-neutral-600 border-neutral-200/60 hover:bg-white hover:border-neutral-300'
@@ -153,15 +164,15 @@ export function NewGameModal() {
               </div>
 
               {/* Color */}
-              <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
                   Your Color
                 </label>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
                     onClick={() => setColorChoice('white')}
-                    className={`py-2.5 px-4 text-sm font-medium rounded-chess border transition-all duration-150 ${
+                    className={`py-1.5 px-3 text-xs font-medium rounded-chess border transition-all duration-150 ${
                       colorChoice === 'white'
                         ? 'bg-neutral-900 text-white border-neutral-900'
                         : 'bg-white/80 text-neutral-700 border-neutral-200 hover:bg-white'
@@ -172,7 +183,7 @@ export function NewGameModal() {
                   <button
                     type="button"
                     onClick={() => setColorChoice('random')}
-                    className={`py-2.5 px-4 text-sm font-medium rounded-chess border transition-all duration-150 ${
+                    className={`py-1.5 px-3 text-xs font-medium rounded-chess border transition-all duration-150 ${
                       colorChoice === 'random'
                         ? 'bg-neutral-900 text-white border-neutral-900'
                         : 'bg-white/80 text-neutral-700 border-neutral-200 hover:bg-white'
@@ -183,7 +194,7 @@ export function NewGameModal() {
                   <button
                     type="button"
                     onClick={() => setColorChoice('black')}
-                    className={`py-2.5 px-4 text-sm font-medium rounded-chess border transition-all duration-150 ${
+                    className={`py-1.5 px-3 text-xs font-medium rounded-chess border transition-all duration-150 ${
                       colorChoice === 'black'
                         ? 'bg-neutral-900 text-white border-neutral-900'
                         : 'bg-white/80 text-neutral-700 border-neutral-200 hover:bg-white'
@@ -318,17 +329,17 @@ export function NewGameModal() {
 
           {/* Time Controls (Local / AI only, Multiplayer has its own inside create tab) */}
           {mode !== 'multiplayer' && (
-            <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" /> Time Limit
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1">
+                <Clock className="w-3 h-3" /> Time Limit
               </label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-1.5">
                 {timeOptions.map((opt) => (
                   <button
                     key={opt.value}
                     type="button"
                     onClick={() => setTimeChoice(opt.value)}
-                    className={`py-2.5 px-3 text-sm rounded-chess border transition-all duration-150 ${
+                    className={`py-1.5 px-2 text-xs rounded-chess border transition-all duration-150 ${
                       timeChoice === opt.value
                         ? 'bg-neutral-900 text-white border-neutral-900'
                         : 'bg-white/50 text-neutral-600 border-neutral-200/60 hover:bg-white hover:border-neutral-300'
@@ -343,12 +354,12 @@ export function NewGameModal() {
         </div>
 
         {/* Start Game Footer Action */}
-        <div className="px-8 pb-8 pt-2">
+        <div className="px-6 pb-5 pt-2">
           <button
             type="button"
             onClick={handleStart}
             disabled={isConnecting || (mode === 'multiplayer' && multiplayerTab === 'join' && !joinCode.trim())}
-            className="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-chess bg-neutral-900 text-white font-medium hover:bg-neutral-850 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 text-xs rounded-chess bg-neutral-900 text-white font-semibold hover:bg-neutral-850 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Play className="w-4 h-4 fill-white" />
             <span>

@@ -3,14 +3,27 @@ import mysql from 'mysql2/promise';
 let pool: mysql.Pool;
 
 async function initDb() {
-  const host = process.env.MYSQL_HOST || 'localhost';
-  const user = process.env.MYSQL_USER || 'root';
-  const password = process.env.MYSQL_PASSWORD || '';
-  const database = process.env.MYSQL_DATABASE || 'chess_3d';
-  const port = parseInt(process.env.MYSQL_PORT || '3306');
+  let host = process.env.MYSQL_HOST || 'localhost';
+  let user = process.env.MYSQL_USER || 'root';
+  let password = process.env.MYSQL_PASSWORD || '';
+  let database = process.env.MYSQL_DATABASE || 'chess_3d';
+  let port = parseInt(process.env.MYSQL_PORT || '3306');
+  let useSsl = process.env.MYSQL_SSL === 'true';
+
+  if (process.env.DATABASE_URL) {
+    const parsed = new URL(process.env.DATABASE_URL);
+    host = parsed.hostname;
+    port = parseInt(parsed.port || '3306');
+    user = decodeURIComponent(parsed.username);
+    password = decodeURIComponent(parsed.password);
+    database = parsed.pathname.replace(/^\//, '') || database;
+    if (host.includes('tidbcloud.com') || parsed.searchParams.get('ssl') === 'true') {
+      useSsl = true;
+    }
+  }
 
   // TiDB Cloud (Serverless) or other secure cloud DBs require SSL
-  const ssl = process.env.MYSQL_SSL === 'true' ? {
+  const ssl = useSsl ? {
     minVersion: 'TLSv1.2',
     rejectUnauthorized: process.env.MYSQL_SSL_REJECT_UNAUTHORIZED !== 'false',
   } : undefined;

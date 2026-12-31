@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { RoundedBox } from '@react-three/drei'
 import { useGameStore } from '../store/gameStore'
 import {
   PawnGeometry,
@@ -39,7 +40,7 @@ function buildPieceList(counts: CaptureCount): PieceType[] {
 
 function SmallPiece({ type, color }: { type: PieceType; color: PieceColor }) {
   const props = { color, hovered: false, selected: false, checking: false }
-  const yRot = type === 'n' ? (color === 'w' ? 0 : Math.PI) : 0
+  const yRot = type === 'n' ? (color === 'w' ? Math.PI : 0) : Math.PI
   return (
     <group rotation={[0, yRot, 0]}>
       {type === 'p' && <PawnGeometry   {...props} />}
@@ -70,17 +71,21 @@ function CaptureRow({
 
   return (
     <group>
-      {/* Thin glass-like tray / platform (Y = -0.03, height = 0.025) */}
-      <mesh position={[0, -0.03, zPos]} receiveShadow castShadow>
-        <boxGeometry args={[Math.max(pieces.length * SPACING + 0.3, 1.2), 0.025, 0.72]} />
+      {/* Glass-like tray / platform (height = 0.225, rounded corners, top at Y = -0.0175) */}
+      <RoundedBox
+        args={[Math.max(pieces.length * SPACING + 0.3, 1.2), 0.225, 0.72]}
+        radius={0.04}
+        smoothness={4}
+        position={[0, -0.13, zPos]}
+        receiveShadow
+        castShadow
+      >
         <meshStandardMaterial
-          color={color === 'w' ? '#e2e6ea' : '#2c2f33'}
+          color={zPos > 0 ? '#edf2f7' : '#a0aec0'}
           roughness={0.3}
           metalness={0.15}
-          transparent
-          opacity={0.65}
         />
-      </mesh>
+      </RoundedBox>
 
       {/* Invisible shadow catcher plane just above the tray top surface to capture the pieces' shadows */}
       <mesh position={[0, -0.017, zPos]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>

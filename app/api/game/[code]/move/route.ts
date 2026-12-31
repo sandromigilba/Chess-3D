@@ -188,8 +188,22 @@ export async function POST(
       ]
     );
 
-    const finalGames = await query('SELECT * FROM games WHERE invite_code = ?', [cleanCode]);
-    return NextResponse.json({ game: finalGames[0] });
+    const updatedGame = {
+      ...game,
+      fen: nextFen,
+      turn: nextTurn,
+      history: JSON.stringify(history),
+      fen_history: JSON.stringify(fenHistory),
+      last_move: JSON.stringify({ from, to }),
+      white_time: whiteTime,
+      black_time: blackTime,
+      is_game_over: isGameOver ? 1 : 0,
+      winner,
+      game_over_reason: gameOverReason,
+      last_move_at: new Date().toISOString(),
+    };
+
+    return NextResponse.json({ game: updatedGame });
   } catch (error) {
     console.error('Error in /api/game/[code]/move:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
