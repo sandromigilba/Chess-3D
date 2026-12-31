@@ -981,7 +981,7 @@ export const useGameStore = create<GameState>((set, get) => {
         isTimerRunning: false,
         isAiThinking: false,
       });
-      playSoundFunc('defeat');
+      playSoundFunc('checkmate');
       useUiStore.getState().setGameOverModalOpen(true);
       get().saveGame();
     },
